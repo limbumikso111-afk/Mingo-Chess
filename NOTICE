@@ -1,0 +1,99 @@
+Mingo Chess — Third-Party Notices
+=================================
+
+Stockfish (chess engine)
+------------------------
+Mingo Chess incorporates the Stockfish 19 chess engine and invokes it as a
+separate native process through the UCI protocol.
+
+  Project:      https://github.com/official-stockfish/Stockfish
+  Release:      Stockfish 19 (tag sf_19)
+  License:      GNU General Public License, version 3 or later (GPL-3.0-or-later)
+  License text: third_party/stockfish/Copying.txt
+  Authors:      third_party/stockfish/AUTHORS
+
+Corresponding source and build:
+  The complete corresponding Stockfish source is included in this repository
+  under third_party/stockfish/ (src/, Copying.txt, AUTHORS), together with the
+  modified engine source files and build scripts. The reproducible Android NDK
+  build is scripts/build_stockfish_android.sh. Build notes and the exact source
+  changes are in third_party/stockfish/ANDROID_BUILD.md.
+
+  Android output:
+    app/src/main/jniLibs/arm64-v8a/libstockfish.so
+    Measured release build size: 2,190,760 bytes (stripped, statically linked).
+
+  Build configuration:
+    - arm64-universal: ARMv8 baseline plus runtime ARMv8.2 dot-product dispatch
+    - NNUE_EMBEDDING_OFF=yes for every slice: no NNUE bytes are embedded
+    - UCI EvalFile loads the external network from app-private filesDir storage
+    - -O3 -DNDEBUG release flags, no debug information
+    - stripped with llvm-strip --strip-unneeded
+    - NDK API level 24 by default, matching the app minSdk
+
+  Modified Stockfish source files (GPL-3.0-or-later):
+    - src/Makefile: NNUE_EMBEDDING_OFF switch, universal arm64 build driver,
+      external-network builds skip the network download target
+    - src/nnue/network.cpp: NNUE_EMBEDDING_OFF placeholder symbols
+    - src/universal/entry_arm64.cpp: runtime ARMv8 / ARMv8.2 dot-product dispatch
+    - src/universal/nnue_embed.cpp: no embedded network when NNUE_EMBEDDING_OFF
+    - src/evaluate.h: EvalFileDefaultName = nn-1a298aa575a0.nnue
+
+Neural-network asset:
+  The neural-network file is downloaded separately on demand from the single URL
+  configured in
+  app/src/main/java/com/example/engine/stockfish/download/StockfishNetworkConfig.kt:
+
+    https://github.com/limbumikso111-afk/mingo-files/releases/download/V1.0.0/nn-1a298aa575a0.nnue
+
+  Required SHA-256 prefix: 1a298aa575a0
+  File name: nn-1a298aa575a0.nnue
+  Storage: filesDir/engine/nn-1a298aa575a0.nnue (app-private storage)
+  Server-reported size measured at release time: 98,511,183 bytes
+
+  The app verifies the SHA-256 prefix before atomically promoting the file and
+  before allowing Stockfish to start. The network is not included in the APK.
+  The verified file survives normal in-place app updates; uninstalling the app
+  or clearing app data removes it and it must be downloaded again.
+
+  Stockfish's embedded default network name corresponds to the Stockfish NNUE
+  network published by the Stockfish project. The network data is distributed
+  separately and is not part of this APK.
+
+  Stockfish is licensed under GPL-3.0-or-later. Any party receiving this
+  application is entitled to the corresponding Stockfish source and the
+  modifications used for the shipped build under the terms of that license.
+  The Android NDK and compiler are build tools and are not part of Stockfish.
+
+Application integration:
+  The Kotlin integration is separate from Stockfish and invokes the native
+  engine through UCI. The network downloader, verification logic, and UI are
+  application code. The Stockfish source modifications remain under GPL-3.0-or-later.
+
+No warranty:
+  Stockfish is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE. See third_party/stockfish/Copying.txt for details.
+
+AndroidX / Google libraries
+---------------------------
+The application incorporates AndroidX (Compose, Room, WorkManager, DataStore,
+Lifecycle, Collection, Core, Credentials, Navigation, Activity) and Firebase
+(Auth, Firestore) libraries, each distributed by Google under the Apache
+License 2.0 (with AndroidX portions in some cases under the Android SDK
+terms). The full Apache-2.0 license text is available at
+https://www.apache.org/licenses/LICENSE-2.0.
+
+Packaging note: AGP places one copy of the Apache-2.0 text per AndroidX AAR
+into META-INF (six byte-identical copies measured in this APK). These
+duplicated metadata copies are excluded from the APK packaging (the same
+practice the project already applies to META-INF/AL2.0 and LGPL2.1); this
+NOTICE carries the attribution. The source archives shipped with this project
+include every library's license via the repository documentation
+(docs/ASSET_SOURCES.md and this file).
+
+Kotlin standard library
+-----------------------
+The Kotlin stdlib and kotlinx-coroutines are distributed by JetBrains s.r.o.
+under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0);
+the same packaging note above applies.
